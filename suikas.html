@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>【スマホ版】極悪スイカ割</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <style>
+        :root { --sand: #f2d2a9; --sea: #4fc3f7; }
+        * { box-sizing: border-box; touch-action: manipulation; }
+        
+        body { 
+            background: linear-gradient(to bottom, #81d4fa 0%, var(--sea) 40%, var(--sand) 100%);
+            color: #333; font-family: sans-serif;
+            margin: 0; padding: 0; display: flex; justify-content: center; height: 100vh; overflow: hidden;
+        }
+
+        #game-container {
+            width: 100%; max-width: 400px; height: 100%;
+            display: flex; flex-direction: column; align-items: center;
+            padding: 10px; position: relative;
+        }
+
+        h1 { font-size: 22px; color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); margin: 5px 0; }
+        #log { font-size: 15px; font-weight: bold; color: #fff; text-shadow: 1px 1px 2px #000; height: 1.5em; margin-bottom: 5px; }
+
+        /* メイン画面：スマホで見やすいサイズに調整 */
+        #screen-area {
+            position: relative; width: 280px; height: 280px; margin: 10px 0;
+        }
+        #black-screen { 
+            width: 100%; height: 100%; background: #000; 
+            border: 8px solid #5d4037; border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+        }
+
+        /* 吹き出し：はみ出しつつ読みやすく */
+        .bubble {
+            position: absolute; width: 130px; padding: 10px; border-radius: 12px;
+            font-size: 14px; font-weight: bold; opacity: 0; transition: 0.2s;
+            z-index: 10; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            display: flex; align-items: center; justify-content: center; text-align: center;
+        }
+
+        #tl { top: -15px; left: -15px; background: #ff5252; color: #fff; }
+        #tr { top: -15px; right: -15px; background: #448aff; color: #fff; }
+        #bl { bottom: -15px; left: -15px; background: #e91e63; color: #fff; }
+        #br { bottom: -15px; right: -15px; background: #4caf50; color: #fff; }
+
+        /* 操作パネル：親指で押しやすい下部配置 */
+        .ui-panel {
+            flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            width: 100%; padding-bottom: 20px;
+        }
+
+        .controls { display: grid; grid-template-columns: repeat(3, 80px); gap: 12px; }
+        button { 
+            width: 80px; height: 80px; font-size: 32px; cursor: pointer; border: none; 
+            border-radius: 20px; background: #fff; box-shadow: 0 6px #ddd;
+            display: flex; align-items: center; justify-content: center;
+        }
+        button:active { transform: translateY(4px); box-shadow: 0 2px #ddd; background: #eee; }
+        
+        .btn-up { grid-column: 2; }
+        .btn-left { grid-column: 1; }
+        .btn-down { grid-column: 2; }
+        .btn-right { grid-column: 3; }
+
+        #hit-btn { 
+            width: 264px; height: 65px; margin-top: 20px; background: #ffc107; 
+            color: #000; font-weight: 900; font-size: 24px; border-radius: 35px; border: none;
+            box-shadow: 0 6px #ffa000;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <h1>🌴 南国ヤジ・スイカ割 🌴</h1>
+    <div id="log">声を聴け！(信じるかは君次第)</div>
+    
+    <div id="screen-area">
+        <div id="black-screen"></div>
+        <div id="tl" class="bubble"></div>
+        <div id="tr" class="bubble"></div>
+        <div id="bl" class="bubble"></div>
+        <div id="br" class="bubble"></div>
+    </div>
+
+    <div class="ui-panel">
+        <div class="controls">
+            <button class="btn-up" onclick="move(0, -1)">↑</button>
+            <button class="btn-left" onclick="move(-1, 0)">←</button>
+            <button class="btn-down" onclick="move(0, 1)">↓</button>
+            <button class="btn-right" onclick="move(1, 0)">→</button>
+        </div>
+        <button id="hit-btn" onclick="hit()">ここだっ！ 💥</button>
+    </div>
+</div>
+
+<script>
+    let px = 3, py = 6, sx, sy, score = 0;
+    const size = 7;
+
+    const charSettings = {
+        tl: { name: "姉御", yaji: ["アッハハ！", "ビール！", "勘でGO！", "暑いね！"] },
+        tr: { name: "チャラ男", yaji: ["エモすぎｗ", "バイブスｗ", "マジ卍ｗ", "最高っしょ"] },
+        br: { name: "気弱", yaji: ["怖いよぉ", "帰りたい", "砂が…", "ヒィッ！"] },
+        bl: { name: "ギャル", yaji: ["ハァ？", "ウザいし", "だるぅい", "最悪。"] }
+    };
+
+    function initGame() {
+        sx = Math.floor(Math.random() * size);
+        sy = Math.floor(Math.random() * (size - 1));
+        px = 3; py = 6;
+        score = 0;
+        updateNavi();
+    }
+
+    function move(dx, dy) {
+        let nx = px + dx, ny = py + dy;
+        if (nx >= 0 && nx < size && ny >= 0 && ny < size) {
+            px = nx; py = ny;
+            updateNavi();
+        }
+    }
+
+    function hit() {
+        score++;
+        // 判定は「プレイヤーの1マス前」
+        if (px === sx && (py - 1) === sy) {
+            alert("✨ 奇跡の命中！ ✨\nスコア: " + score);
+            initGame();
+        } else {
+            document.getElementById('log').innerText = "空振り！ (" + score + "回目)";
+            updateNavi();
+        }
+    }
+
+    function getNaviText(key) {
+        if (px === sx && py === sy) return charSettings[key].yaji[Math.floor(Math.random() * 4)];
+
+        let v = sy < py ? "前" : (sy > py ? "後ろ" : "");
+        let h = sx < px ? "左" : (sx > px ? "右" : "");
+        let realDir = v + h;
+        
+        let vF = sy < py ? "後ろ" : "前";
+        let hF = sx < px ? "右" : "左";
+        let fakeDir = vF + hF;
+
+        const rand = Math.random();
+        if (rand < 0.3) return formatText(key, realDir); // 30% 正解
+        if (rand < 0.6) return formatText(key, fakeDir); // 30% 嘘
+        return charSettings[key].yaji[Math.floor(Math.random() * 4)]; // 40% 野次
+    }
+
+    function formatText(key, dir) {
+        switch(key) {
+            case 'tl': return "ドーンと" + dir + "！";
+            case 'tr': return "マジ" + dir + "っしょ！";
+            case 'br': return "たぶん" + dir + "…";
+            case 'bl': return "…どうせ" + dir + "。";
+        }
+    }
+
+    function updateNavi() {
+        ['tl', 'tr', 'bl', 'br'].forEach((id, i) => {
+            const el = document.getElementById(id);
+            el.style.opacity = 0;
+            setTimeout(() => {
+                el.innerText = getNaviText(id);
+                el.style.opacity = 1;
+            }, 50 + (i * 50));
+        });
+    }
+
+    initGame();
+</script>
+</body>
+</html>
